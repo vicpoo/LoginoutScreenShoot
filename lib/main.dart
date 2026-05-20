@@ -1,17 +1,21 @@
+// lib/main.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:loginoutscreen/screens/gps_check_screen.dart';
 
-void main() {
-  // Bloquear capturas de pantalla ANTES de iniciar la app
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  _enableSecureFlag();
+
+  // Activar FLAG_SECURE al arrancar (evita capturas de pantalla)
+  await _enableSecureFlag();
+
   runApp(const MyApp());
 }
 
-// Función para activar FLAG_SECURE usando platform channel
 Future<void> _enableSecureFlag() async {
   try {
-    const MethodChannel('security_channel').invokeMethod('enableSecureFlag');
+    await const MethodChannel('security_channel')
+        .invokeMethod('enableSecureFlag');
   } catch (e) {
     debugPrint('Error al activar FLAG_SECURE: $e');
   }
@@ -40,12 +44,16 @@ class MyApp extends StatelessWidget {
           hintStyle: const TextStyle(color: Colors.grey),
         ),
       ),
-      home: const LoginPage(),
+      // ✅ La app empieza en GPSCheckScreen, que redirige al LoginPage al pasar
+      home: GPSCheckScreen(nextScreen: const LoginPage()),
       debugShowCheckedModeBanner: false,
     );
   }
 }
 
+// ──────────────────────────────────────────────────────────────────
+// LoginPage (sin cambios de diseño ni funcionalidad, solo limpieza)
+// ──────────────────────────────────────────────────────────────────
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -69,15 +77,13 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _secureScreen() async {
-    // Fijar orientación
     await SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
     ]);
-
-    // Reforzar FLAG_SECURE
     try {
-      const MethodChannel('security_channel').invokeMethod('enableSecureFlag');
+      await const MethodChannel('security_channel')
+          .invokeMethod('enableSecureFlag');
     } catch (e) {
       debugPrint('Error: $e');
     }
@@ -98,10 +104,7 @@ class _LoginPageState extends State<LoginPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF0A0A0A),
-              Color(0xFF1A1A1A),
-            ],
+            colors: [Color(0xFF0A0A0A), Color(0xFF1A1A1A)],
           ),
         ),
         child: SafeArea(
@@ -138,20 +141,19 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 8),
                 const Text(
                   'Inicia sesión para continuar',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey,
-                  ),
+                  style: TextStyle(fontSize: 16, color: Colors.grey),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 48),
 
+                // Campo usuario
                 TextField(
                   controller: _userController,
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     hintText: 'Usuario',
-                    prefixIcon: const Icon(Icons.person_outline, color: Colors.grey),
+                    prefixIcon:
+                    const Icon(Icons.person_outline, color: Colors.grey),
                     filled: true,
                     fillColor: Colors.grey[900],
                     border: OutlineInputBorder(
@@ -160,29 +162,31 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Colors.white, width: 1),
+                      borderSide:
+                      const BorderSide(color: Colors.white, width: 1),
                     ),
                   ),
                 ),
                 const SizedBox(height: 20),
 
+                // Campo contraseña
                 TextField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     hintText: 'Contraseña',
-                    prefixIcon: const Icon(Icons.lock_outline, color: Colors.grey),
+                    prefixIcon:
+                    const Icon(Icons.lock_outline, color: Colors.grey),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                        _obscurePassword
+                            ? Icons.visibility_off
+                            : Icons.visibility,
                         color: Colors.grey,
                       ),
-                      onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
-                      },
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
                     filled: true,
                     fillColor: Colors.grey[900],
@@ -192,7 +196,8 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Colors.white, width: 1),
+                      borderSide:
+                      const BorderSide(color: Colors.white, width: 1),
                     ),
                   ),
                 ),
@@ -221,10 +226,8 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   child: const Text(
                     'Iniciar Sesión',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style:
+                    TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
 
@@ -232,10 +235,7 @@ class _LoginPageState extends State<LoginPage> {
 
                 const Text(
                   'Credenciales de prueba:\nUsuario: john | Contraseña: 117',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey,
-                  ),
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -247,19 +247,15 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _login() {
-    setState(() {
-      _errorMessage = null;
-    });
+    setState(() => _errorMessage = null);
 
-    String user = _userController.text.trim();
-    String password = _passwordController.text.trim();
+    final user = _userController.text.trim();
+    final password = _passwordController.text.trim();
 
     if (user == _correctUser && password == _correctPassword) {
       _showDialog('Éxito', 'Inicio de sesión correcto', isError: false);
     } else {
-      setState(() {
-        _errorMessage = 'Usuario o contraseña incorrectos';
-      });
+      setState(() => _errorMessage = 'Usuario o contraseña incorrectos');
       _showDialog('Error', 'Credenciales inválidas', isError: true);
     }
   }
@@ -267,24 +263,20 @@ class _LoginPageState extends State<LoginPage> {
   void _showDialog(String title, String message, {bool isError = false}) {
     showDialog(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: Colors.grey[900],
-          title: Text(
-            title,
-            style: TextStyle(color: isError ? Colors.red : Colors.green),
+      builder: (_) => AlertDialog(
+        backgroundColor: Colors.grey[900],
+        title: Text(
+          title,
+          style: TextStyle(color: isError ? Colors.red : Colors.green),
+        ),
+        content: Text(message, style: const TextStyle(color: Colors.white)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK', style: TextStyle(color: Colors.white)),
           ),
-          content: Text(message, style: const TextStyle(color: Colors.white)),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text('OK', style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        );
-      },
+        ],
+      ),
     );
   }
 }

@@ -1,3 +1,4 @@
+//MainActivity.kt
 package com.vicpoo.loginoutscreen
 
 import android.os.Bundle
